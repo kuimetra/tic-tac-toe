@@ -1,150 +1,118 @@
-import {appendSign, highlightUsername, showMessageBox, hideMessageBox} from './ui';
-import {game, winningSequences} from './game';
+import {
+    appendSign, highlightUsername, showMessageBox, hideMessageBox,
+    showWinLine, hideWinLine, setPreview, setScore
+} from './ui';
+import {game} from './game';
+import {PLAYER, COMPUTER, findWinningSequence, getFreePositions, getComputerMove} from './ai';
 import '../scss/style.scss';
 
-const username = prompt('Enter your name:').trim() || 'You';
-document.getElementById('player-username').innerText = `${username} (${game.playerSign})`;
-document.getElementById('computer-username').innerText = `Computer (${game.computerSign})`;
+const COMPUTER_DELAY = 600;
+const MESSAGE_DELAY = 1800;
+const DIFFICULTY_KEY = 'tic-tac-toe-difficulty';
+
+const username = (prompt('Enter your name:') || '').trim() || 'You';
 const boardSquares = document.querySelectorAll('.square');
-const TIMER_DELAY = 1000;
-let gameOver = false;
-let winningSequence;
+const difficultySelect = document.getElementById('difficulty');
 
-window.onload = function () {
-    startNewGame();
+let playerTurnNow = false;
+let timer;
+
+const labelSquare = (position, content) => {
+    boardSquares[position].setAttribute('aria-label', `Square ${position + 1}, ${content}`);
 };
 
-const startNewGame = () => {
-    game.resetTurnIndex();
-    highlightPlayersName();
-    if (game.turnIndex === 0) {
-        setTimeout(computerTurn, TIMER_DELAY);
+const startNewRound = () => {
+    clearTimeout(timer);
+    hideMessageBox();
+    hideWinLine();
+    game.resetBoard();
+    boardSquares.forEach((square, i) => {
+        square.innerHTML = '';
+        labelSquare(i, 'empty');
+    });
+    document.getElementById('player-username').innerText = `${username} (${game.playerSign})`;
+    document.getElementById('computer-username').innerText = `Computer (${game.computerSign})`;
+    passTurn(game.playerStarts);
+};
+
+const passTurn = (toPlayer) => {
+    playerTurnNow = toPlayer;
+    setPreview(toPlayer ? game.getPlayerClassName() : null);
+    if (toPlayer) {
+        highlightUsername('player-username', 'computer-username');
+    } else {
+        highlightUsername('computer-username', 'player-username');
+        timer = setTimeout(computerTurn, COMPUTER_DELAY);
     }
-};
-
-const getRandomPosition = () => {
-    const freePositions = [...Array(9).keys()].filter(
-        (pos) => !game.playerPositions.includes(pos) && !game.computerPositions.includes(pos)
-    );
-    return freePositions[Math.floor(Math.random() * freePositions.length)];
 };
 
 const computerTurn = () => {
-    const computerPosition = getRandomPosition();
-    if (!gameOver && boardSquares[computerPosition].children.length === 0) {
-        appendSign(boardSquares[computerPosition], game.getComputerClassName());
-        game.computerPositions.push(computerPosition);
-        if (checkWinningSequences(game.computerPositions)) {
-            game.computerScores++;
-            updateScores();
-            setTimeout(function () {
-                showMessageBox(`Computer won!`)
-            }, TIMER_DELAY);
-            finishGame();
-        } else if (gameIsTied()) {
-            finishGameWithTie();
-        } else {
-            game.turnIndex++;
-            highlightPlayersName();
-        }
-    }
+    makeTurn(getComputerMove(game.board, difficultySelect.value), COMPUTER);
 };
 
-const playerTurn = (position, positionIndex) => {
-    appendSign(position, game.getPlayerClassName());
-    game.playerPositions.push(positionIndex);
-    if (checkWinningSequences(game.playerPositions)) {
+const makeTurn = (position, role) => {
+    const isPlayer = role === PLAYER;
+    game.board[position] = role;
+    appendSign(boardSquares[position], isPlayer ? game.getPlayerClassName() : game.getComputerClassName());
+    labelSquare(position, isPlayer ? game.playerSign : game.computerSign);
+
+    const winningSequence = findWinningSequence(game.board, role);
+    if (winningSequence) {
+        zoomWinningSequence(winningSequence);
+        game[isPlayer ? 'playerScores' : 'computerScores']++;
+        finishRound(isPlayer ? `${username} won!` : 'Computer won!');
+    } else if (getFreePositions(game.board).length === 0) {
         game.playerScores++;
-        updateScores();
-        setTimeout(function () {
-            showMessageBox(`${username} won!`)
-        }, TIMER_DELAY);
-        finishGame();
-    } else if (gameIsTied()) {
-        finishGameWithTie();
+        game.computerScores++;
+        finishRound('Draw!');
     } else {
-        setTimeout(computerTurn, TIMER_DELAY);
-        game.turnIndex--;
-        highlightPlayersName();
+        passTurn(!isPlayer);
     }
 };
 
-const checkWinningSequences = (role) => {
-    winningSequences.forEach((sequence) => {
-        if (sequence.every((pos) => role.includes(pos))) {
-            winningSequence = sequence;
-        }
-    });
-    return !!winningSequence;
-};
-
-const gameIsTied = () => game.playerPositions.length + game.computerPositions.length === 9;
-
-const finishGameWithTie = () => {
-    game.playerScores++;
-    game.computerScores++;
+const finishRound = (message) => {
+    playerTurnNow = false;
+    setPreview(null);
+    game.switchStarter();
     updateScores();
-    setTimeout(function () {
-        showMessageBox('Draw!')
-    }, TIMER_DELAY);
-    finishGame();
-}
+    timer = setTimeout(() => showMessageBox(message), MESSAGE_DELAY);
+};
 
 const updateScores = () => {
-    document.getElementById('player-score').innerText = game.playerScores.toString();
-    document.getElementById('computer-score').innerText = game.computerScores.toString();
+    setScore('player-score', game.playerScores);
+    setScore('computer-score', game.computerScores);
 };
 
-const finishGame = () => {
-    game.resetPositions();
-    zoomWinningSequence();
-    winningSequence = undefined;
-    gameOver = true;
-};
-
-const clearBoard = () => {
-    boardSquares.forEach((square) => {
-        square.innerHTML = '';
+const zoomWinningSequence = (sequence) => {
+    sequence.forEach((i) => {
+        boardSquares[i].firstElementChild.classList.add('zoom');
     });
-    gameOver = false;
-};
-
-const highlightPlayersName = () => {
-    if (game.turnIndex === 0) {
-        highlightUsername('computer-username', 'player-username');
-    } else if (game.turnIndex === 1) {
-        highlightUsername('player-username', 'computer-username');
-    }
-};
-
-const zoomWinningSequence = () => {
-    if (winningSequence) {
-        winningSequence.forEach((i) => {
-            boardSquares[i].childNodes[0].classList.add('zoom');
-        });
-    }
+    showWinLine(sequence);
 };
 
 boardSquares.forEach((square, i) => {
-    square.addEventListener('click', (e) => {
-        if (!gameOver && game.turnIndex === 1 && e.currentTarget.children.length === 0) {
-            playerTurn(e.currentTarget, i);
+    square.addEventListener('click', () => {
+        if (playerTurnNow && !game.board[i]) {
+            makeTurn(i, PLAYER);
         }
     });
 });
 
-document.getElementById('continue-btn').addEventListener('click', hideMessageBox);
+difficultySelect.value = localStorage.getItem(DIFFICULTY_KEY) || difficultySelect.value;
 
-document.getElementById('new-game-btn').addEventListener('click', () => {
-    finishGame();
-    clearBoard();
-    startNewGame();
+difficultySelect.addEventListener('change', () => {
+    localStorage.setItem(DIFFICULTY_KEY, difficultySelect.value);
+    startNewRound();
 });
+
+document.getElementById('continue-btn').addEventListener('click', startNewRound);
+
+document.getElementById('new-game-btn').addEventListener('click', startNewRound);
 
 document.getElementById('reset-btn').addEventListener('click', () => {
-    finishGame();
-    clearBoard();
     game.resetScores();
     updateScores();
-    startNewGame();
+    startNewRound();
 });
+
+startNewRound();

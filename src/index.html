@@ -24,22 +24,32 @@
             <span id="computer-score" class="results-score">0</span>
         </div>
     </div>
-    <div class="board">
-        <div class="square top left"></div>
-        <div class="square top"></div>
-        <div class="square top right"></div>
-        <div class="square left"></div>
-        <div class="square"></div>
-        <div class="square right"></div>
-        <div class="square bottom left"></div>
-        <div class="square bottom"></div>
-        <div class="square bottom right"></div>
+    <label class="difficulty">
+        Computer level:
+        <select id="difficulty" class="difficulty-select">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+        </select>
+    </label>
+    <div id="board" class="board">
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <button type="button" class="square"></button>
+        <svg class="win-line" viewBox="0 0 300 300" aria-hidden="true">
+            <line id="win-line" pathLength="1"/>
+        </svg>
     </div>
     <div class="buttons">
         <button type="button" id="new-game-btn" class="new-game-btn game-btn">NEW GAME</button>
         <button type="button" id="reset-btn" class="reset-btn game-btn">RESET</button>
     </div>
 </div>
-<script src="js/index.js"></script>
 </body>
 </html>

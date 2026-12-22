@@ -1,17 +1,19 @@
-const firstTurn = Math.round(Math.random());
-
 export const game = {
-    turnIndex: firstTurn,
-    resetTurnIndex: function () {
-        this.turnIndex = firstTurn;
+    playerStarts: Math.random() < 0.5,
+    get playerSign() {
+        return this.playerStarts ? 'x' : 'o';
     },
-    playerSign: firstTurn ? 'x' : 'o',
-    computerSign: firstTurn ? 'o' : 'x',
+    get computerSign() {
+        return this.playerStarts ? 'o' : 'x';
+    },
     getPlayerClassName: function () {
-        return firstTurn ? 'cross' : 'nought';
+        return this.playerStarts ? 'cross' : 'nought';
     },
     getComputerClassName: function () {
-        return firstTurn ? 'nought' : 'cross';
+        return this.playerStarts ? 'nought' : 'cross';
+    },
+    switchStarter: function () {
+        this.playerStarts = !this.playerStarts;
     },
     playerScores: 0,
     computerScores: 0,
@@ -19,11 +21,9 @@ export const game = {
         this.playerScores = 0;
         this.computerScores = 0;
     },
-    playerPositions: [],
-    computerPositions: [],
-    resetPositions: function () {
-        this.playerPositions = [];
-        this.computerPositions = [];
+    board: [],
+    resetBoard: function () {
+        this.board = Array(9).fill(null);
     }
 };
 
